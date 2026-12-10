@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#003b37">
+<title>US SOLAR GPS CAMERA</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <img src="logo.webp" alt="US SOLAR logo">
+  <div><h1>US SOLAR GPS CAMERA</h1><p>Clean Energy • Green Future</p></div>
+</header>
+<main>
+  <section class="preview-wrap">
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="canvas" hidden></canvas>
+    <div id="placeholder">Camera preview will appear here</div>
+  </section>
+  <div class="status" id="status">Allow camera and location permissions to begin.</div>
+  <div class="location" id="location">GPS: Not available yet</div>
+  <div class="actions">
+    <button id="startBtn">Start Camera + GPS</button>
+    <button id="captureBtn" disabled>📸 Capture Photo</button>
+    <button id="switchBtn" disabled>Switch Camera</button>
+    <button id="installBtn" hidden>＋ Install App</button>
+  </div>
+  <a id="downloadLink" hidden download="US-SOLAR-GPS-Photo.jpg">Download captured photo</a>
+  <p class="note">Tip: GPS accuracy depends on your phone, location settings and surroundings. Use this app on HTTPS (for example, GitHub Pages or Netlify) to enable camera and GPS.</p>
+</main>
+<footer>US SOLAR • Field Photo Documentation</footer>
+<script src="app.js"></script>
+</body>
+</html>
