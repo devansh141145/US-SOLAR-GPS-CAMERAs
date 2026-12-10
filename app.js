@@ -1,45 +1,28 @@
-const video=document.getElementById('video'), canvas=document.getElementById('canvas');
-const statusEl=document.getElementById('status'), locationEl=document.getElementById('location');
-const startBtn=document.getElementById('startBtn'), captureBtn=document.getElementById('captureBtn'), switchBtn=document.getElementById('switchBtn');
-const downloadLink=document.getElementById('downloadLink'), installBtn=document.getElementById('installBtn');
-let stream=null, facing='environment', gps=null, deferredPrompt=null, watchId=null;
-function say(s){statusEl.textContent=s}
-async function startCamera(){
-  try{
-    if(stream) stream.getTracks().forEach(t=>t.stop());
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing}},audio:false});
-    video.srcObject=stream; document.getElementById('placeholder').hidden=true;
-    captureBtn.disabled=false; switchBtn.disabled=false; say('Camera ready. Getting GPS location…');
-  }catch(e){say('Camera error: '+e.message+'. Please allow camera permission and use HTTPS.')}
-}
-function startGPS(){
-  if(!('geolocation' in navigator)){say('GPS is not supported by this browser.');return}
-  if(watchId!==null) navigator.geolocation.clearWatch(watchId);
-  watchId=navigator.geolocation.watchPosition(p=>{
-    gps={lat:p.coords.latitude,lon:p.coords.longitude,accuracy:p.coords.accuracy};
-    locationEl.textContent=`GPS: ${gps.lat.toFixed(6)}, ${gps.lon.toFixed(6)} • Accuracy ±${Math.round(gps.accuracy)} m`;
-    say('Camera and GPS are ready.');
-  },e=>{say('GPS error: '+e.message+'. Turn on Location and allow permission.')},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
-}
-startBtn.addEventListener('click',async()=>{await startCamera();startGPS()});
-switchBtn.addEventListener('click',async()=>{facing=facing==='environment'?'user':'environment';await startCamera()});
-captureBtn.addEventListener('click',()=>{
-  if(!video.videoWidth){say('Camera is not ready yet.');return}
-  const w=video.videoWidth,h=video.videoHeight;canvas.width=w;canvas.height=h;
-  const ctx=canvas.getContext('2d');ctx.drawImage(video,0,0,w,h);
-  const scale=w/900, pad=22*scale, line=31*scale, boxH= gps?line*3+pad*1.5:line*2+pad*1.5;
-  ctx.fillStyle='rgba(0,35,32,.78)';ctx.fillRect(0,h-boxH,w,boxH);
-  const logo=new Image();logo.onload=()=>{
-    const lh=boxH-pad*1.2, lw=lh*(logo.width/logo.height);
-    ctx.drawImage(logo,pad,h-boxH+pad/2,lw,lh);
-    const x=pad+lw+pad*.7, fs=Math.max(14,22*scale);
-    ctx.fillStyle='#fff';ctx.font=`bold ${fs}px Arial`;ctx.fillText('US SOLAR',x,h-boxH+pad/2+fs);
-    ctx.font=`${Math.max(11,15*scale)}px Arial`;
-    ctx.fillText(new Date().toLocaleString(),x,h-boxH+pad/2+fs+line*.85);
-    if(gps)ctx.fillText(`GPS ${gps.lat.toFixed(6)}, ${gps.lon.toFixed(6)}  |  ±${Math.round(gps.accuracy)} m`,x,h-boxH+pad/2+fs+line*1.7);
-    canvas.toBlob(blob=>{const url=URL.createObjectURL(blob);downloadLink.href=url;downloadLink.hidden=false;downloadLink.textContent='⬇ Download captured photo';say('Photo captured. Tap Download to save it.')},'image/jpeg',.94);
-  };logo.onerror=()=>say('Could not load logo. Please reload the app.');logo.src='logo.webp';
-});
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;installBtn.hidden=false});
-installBtn.addEventListener('click',async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;installBtn.hidden=true});
-if('serviceWorker' in navigator && location.protocol.startsWith('http')) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+const $=id=>document.getElementById(id);
+let stream=null,facing='environment',pos=null,heading=0,hasHeading=false,address='Location address unavailable',city='GPS location',lastBlob=null;
+const video=$('video');
+function setStatus(t){$('gpsStatus').textContent=t}
+function nowText(){return new Date().toLocaleString('en-IN',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true})}
+function compass(ctx,w,h,angle=0){ctx.clearRect(0,0,w,h);let cx=w/2,cy=h/2,r=Math.min(w,h)*.42;ctx.save();ctx.translate(cx,cy);ctx.strokeStyle='#d7ded9';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();for(let i=0;i<36;i++){let a=i*Math.PI/18;ctx.beginPath();ctx.moveTo(Math.sin(a)*(r-5),-Math.cos(a)*(r-5));ctx.lineTo(Math.sin(a)*(r-(i%3===0?14:9)),-Math.cos(a)*(r-(i%3===0?14:9)));ctx.stroke()}ctx.rotate(-angle*Math.PI/180);ctx.fillStyle='#ef5350';ctx.beginPath();ctx.moveTo(0,-r*.75);ctx.lineTo(-7,8);ctx.lineTo(7,8);ctx.fill();ctx.fillStyle='white';ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.fillText('N',0,-r*.83);ctx.fillText('S',0,r*.86);ctx.fillText('W',-r*.86,4);ctx.fillText('E',r*.86,4);ctx.restore()}
+function drawLiveCompass(){compass($('compassLive').getContext('2d'),180,180,heading)}
+function facingText(){if(!hasHeading)return 'Direction unavailable';let d=((heading%360)+360)%360;let names=['North','North East','East','South East','South','South West','West','North West'];return 'Facing '+names[Math.round(d/45)%8]}
+function updateLive(){ $('dateLive').textContent=nowText();$('facingLive').textContent=facingText();drawLiveCompass();if(pos){let c=pos.coords;$('coordsLive').textContent=`Lat ${c.latitude.toFixed(6)}°  Long ${c.longitude.toFixed(6)}°`;$('altLive').textContent=`Altitude: ${c.altitude==null?'--':Math.round(c.altitude)+' m'}`;$('accuracyLive').textContent=`Accuracy: ±${Math.round(c.accuracy)} m`}}
+async function reverseGeocode(){if(!pos)return;const {latitude,longitude}=pos.coords;try{let r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`,{headers:{'Accept-Language':'en'}});if(!r.ok)throw 0;let d=await r.json();address=d.display_name||address;let a=d.address||{};city=[a.city||a.town||a.village||a.county,a.state,a.country].filter(Boolean).join(', ')||'GPS location';}catch(e){address=`Latitude ${latitude.toFixed(6)}, Longitude ${longitude.toFixed(6)}`;city='GPS location'}$('cityLive').textContent=city;$('addressLive').textContent=address}
+function getGPS(){if(!navigator.geolocation){setStatus('GPS not supported');return}setStatus('Getting GPS…');navigator.geolocation.getCurrentPosition(async p=>{pos=p;setStatus('GPS ready');updateLive();await reverseGeocode();},e=>{setStatus('GPS permission needed');$('addressLive').textContent='Allow location permission and try Refresh GPS';},{enableHighAccuracy:true,timeout:20000,maximumAge:0})}
+async function startCamera(){try{if(stream)stream.getTracks().forEach(t=>t.stop());stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:3840},height:{ideal:2160}}});video.srcObject=stream;await video.play();$('placeholder').hidden=true;$('captureBtn').disabled=false;$('resolution').textContent=`Camera resolution: ${video.videoWidth} × ${video.videoHeight} pixels`;setStatus('Camera ready');}catch(e){setStatus('Camera error');alert('Camera start nahi hua. Chrome me camera permission Allow karein, phir HTTPS page par dobara try karein. '+e.message)}}
+$('startBtn').onclick=startCamera;
+$('flipBtn').onclick=async()=>{facing=facing==='environment'?'user':'environment';if(stream)await startCamera()};
+$('gpsBtn').onclick=getGPS;
+$('captureBtn').onclick=()=>{if(!video.videoWidth)return;const w=video.videoWidth,h=video.videoHeight,can=$('captureCanvas');can.width=w;can.height=h;let c=can.getContext('2d');c.drawImage(video,0,0,w,h);
+let scale=w/1080;let panelH=Math.round(h*.245),pad=Math.round(20*scale),left=pad,bottom=pad,panelY=h-panelH-bottom,compW=Math.round(panelH*.82),gap=Math.round(10*scale),infoX=left+compW+gap,infoW=w-infoX-pad;
+c.fillStyle='rgba(8,12,10,.82)';roundRect(c,left,panelY,compW,panelH,Math.round(12*scale));roundRect(c,infoX,panelY,infoW,panelH,Math.round(12*scale));
+let cx=left+compW/2,cy=panelY+panelH*.43,r=compW*.34;c.save();c.translate(cx,cy);c.strokeStyle='#dce3de';c.lineWidth=Math.max(1,scale);c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.stroke();for(let i=0;i<36;i++){let a=i*Math.PI/18;c.beginPath();c.moveTo(Math.sin(a)*(r-4*scale),-Math.cos(a)*(r-4*scale));c.lineTo(Math.sin(a)*(r-(i%3===0?13:8)*scale),-Math.cos(a)*(r-(i%3===0?13:8)*scale));c.stroke()}c.rotate(-heading*Math.PI/180);c.fillStyle='#ef5350';c.beginPath();c.moveTo(0,-r*.72);c.lineTo(-6*scale,7*scale);c.lineTo(6*scale,7*scale);c.fill();c.restore();
+let fs=Math.max(12,Math.round(22*scale)),x=infoX+pad,y=panelY+pad;c.fillStyle='white';c.font=`${fs*1.25}px Arial`;c.fillText(city.slice(0,48),x,y+fs);y+=fs*1.7;c.font=`${fs*.78}px Arial`;wrapText(c,address,x,y,infoW-pad*2,fs*.98,3);y+=fs*3.1;
+let co=pos?pos.coords:null;c.font=`${fs*.78}px Arial`;c.fillText(co?`Lat ${co.latitude.toFixed(6)}°  Long ${co.longitude.toFixed(6)}°`:'GPS coordinates unavailable',x,y);y+=fs*1.05;c.fillText(nowText(),x,y);y+=fs*1.05;c.fillText(`${facingText()}  |  Altitude: ${co&&co.altitude!=null?Math.round(co.altitude)+' m':'--'}`,x,y);y+=fs*1.05;c.font=`bold ${fs*.85}px Arial`;c.fillStyle='#f4d45e';c.fillText('☀ US SOLAR  •  CLEAN ENERGY • GREEN FUTURE',x,y);
+lastBlob=await new Promise(resolve=>can.toBlob(resolve,'image/jpeg',.96));let url=URL.createObjectURL(lastBlob);$('photoPreview').src=url;$('previewWrap').hidden=false;$('downloadBtn').disabled=false;$('mapLink').href=co?`https://www.google.com/maps?q=${co.latitude},${co.longitude}`:'#';$('previewWrap').scrollIntoView({behavior:'smooth'});};
+$('downloadBtn').onclick=()=>{if(!lastBlob)return;let a=document.createElement('a');a.href=URL.createObjectURL(lastBlob);a.download='US-SOLAR-GPS-'+new Date().toISOString().replace(/[:.]/g,'-')+'.jpg';a.click()};
+function roundRect(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
+function wrapText(c,t,x,y,maxW,lineH,maxLines){let words=t.split(' '),line='',n=0;for(let word of words){let test=line+word+' ';if(c.measureText(test).width>maxW&&line){c.fillText(line,x,y);line=word+' ';y+=lineH;if(++n>=maxLines-1)break}else line=test}c.fillText(line.trim(),x,y)}
+window.addEventListener('deviceorientation',e=>{let h=e.webkitCompassHeading;if(typeof h==='number'){heading=h;hasHeading=true}else if(e.alpha!=null){heading=(360-e.alpha)%360;hasHeading=true}updateLive()});
+setInterval(updateLive,1000);getGPS();drawLiveCompass();
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));

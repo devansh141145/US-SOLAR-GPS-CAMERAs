@@ -1,18 +1,21 @@
-# US SOLAR GPS CAMERA (PWA)
+# US SOLAR GPS CAMERA
 
-A free installable web app for Android Chrome. It uses the phone camera and GPS, then stamps captured photos with the US SOLAR logo, date/time, latitude/longitude, and GPS accuracy.
+## GitHub Pages par publish
+1. ZIP extract karein.
+2. GitHub repository kholen.
+3. Purani files ko replace karke ye 7 files upload karein: `index.html`, `style.css`, `app.js`, `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png`.
+4. Commit changes karein.
+5. GitHub Settings > Pages me Branch `main` aur folder `/ (root)` select karke Save karein.
+6. Android Chrome me GitHub Pages URL kholen; camera/location permissions Allow karein; Chrome menu > Install app.
 
-## Publish free
-1. Create a GitHub repository and upload every file in this folder.
-2. Open repository **Settings → Pages**.
-3. Under **Build and deployment**, choose **Deploy from a branch**, select `main` and `/ (root)`, then Save.
-4. Wait for the Pages URL to appear. Open that URL on Android Chrome.
-5. Allow Camera and Location permissions. Tap **Start Camera + GPS**.
-6. In Chrome menu, tap **Install app** or **Add to Home screen**.
+## Features
+- Front/back camera toggle; requests high-resolution stream (3840x2160 ideal), device/browser may choose a lower supported resolution.
+- Saves at actual camera stream dimensions; JPEG quality 96%.
+- GPS coordinates, accuracy, reverse-geocoded address, timestamp, altitude when provided, compass direction when supported.
+- GPS panel and US SOLAR branding burned into saved photo.
 
-## Important
-- Camera and geolocation require HTTPS. GitHub Pages provides HTTPS.
-- This app does not need an APK.
-- GPS accuracy depends on device and environment.
-- The app stamps coordinates, not a street address.
-- Test on the actual Android phone after publishing.
+## Important limitations
+- Browser camera cannot guarantee the phone's full native camera resolution or hardware processing.
+- Web browsers generally do not expose magnetic field strength; this version does not invent it.
+- Mini map is a visual marker panel; use `Open this location in Maps` for the actual map.
+- Address lookup needs internet. GPS permission and HTTPS are required.

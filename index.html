@@ -3,35 +3,54 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#003b37">
+<meta name="theme-color" content="#101a16">
 <title>US SOLAR GPS CAMERA</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <img src="logo.webp" alt="US SOLAR logo">
-  <div><h1>US SOLAR GPS CAMERA</h1><p>Clean Energy • Green Future</p></div>
+<header class="top">
+  <div class="brand"><span class="sun">☀</span><div><b>US SOLAR</b><small>GPS CAMERA</small></div></div>
+  <span id="gpsStatus" class="status">GPS waiting</span>
 </header>
+
 <main>
-  <section class="preview-wrap">
+  <section class="camera-wrap">
     <video id="video" autoplay playsinline muted></video>
-    <canvas id="canvas" hidden></canvas>
-    <div id="placeholder">Camera preview will appear here</div>
+    <div id="placeholder" class="placeholder"><div class="cameraIcon">◎</div><b>US SOLAR GPS CAMERA</b><p>Start camera to take a GPS photo</p></div>
+    <div class="live-stamp" id="liveStamp">
+      <div class="compassBox"><canvas id="compassLive" width="180" height="180"></canvas><span id="facingLive">Finding direction…</span></div>
+      <div class="infoBox">
+        <div class="place" id="cityLive">Getting location…</div>
+        <div class="address" id="addressLive">Allow location permission for address</div>
+        <div class="coords" id="coordsLive">Lat --  Long --</div>
+        <div class="datetime" id="dateLive">--</div>
+        <div class="foot"><span id="altLive">Altitude: --</span><span id="accuracyLive">Accuracy: --</span></div>
+        <div class="mapRow"><div class="miniMap"><span>📍</span><b>MAP</b></div><span>US SOLAR • Verified location stamp</span></div>
+      </div>
+    </div>
   </section>
-  <div class="status" id="status">Allow camera and location permissions to begin.</div>
-  <div class="location" id="location">GPS: Not available yet</div>
-  <div class="actions">
-    <button id="startBtn">Start Camera + GPS</button>
-    <button id="captureBtn" disabled>📸 Capture Photo</button>
-    <button id="switchBtn" disabled>Switch Camera</button>
-    <button id="installBtn" hidden>＋ Install App</button>
-  </div>
-  <a id="downloadLink" hidden download="US-SOLAR-GPS-Photo.jpg">Download captured photo</a>
-  <p class="note">Tip: GPS accuracy depends on your phone, location settings and surroundings. Use this app on HTTPS (for example, GitHub Pages or Netlify) to enable camera and GPS.</p>
+
+  <section class="controls">
+    <div class="row">
+      <button id="startBtn" class="primary">Start Camera</button>
+      <button id="flipBtn">Flip Camera</button>
+      <button id="gpsBtn">Refresh GPS</button>
+    </div>
+    <div class="row">
+      <button id="captureBtn" class="capture" disabled>● Capture Photo</button>
+      <button id="downloadBtn" disabled>Download</button>
+    </div>
+    <p class="hint" id="resolution">Camera resolution: not started</p>
+    <p class="hint">Tip: GPS accuracy improves outdoors. Keep Location ON and allow camera + location permissions.</p>
+  </section>
+  <section class="preview" id="previewWrap" hidden>
+    <h3>Captured photo</h3><img id="photoPreview" alt="Captured GPS photo">
+    <div class="row"><a id="mapLink" target="_blank" rel="noopener">Open this location in Maps ↗</a></div>
+  </section>
 </main>
-<footer>US SOLAR • Field Photo Documentation</footer>
+<canvas id="captureCanvas" hidden></canvas>
 <script src="app.js"></script>
 </body>
 </html>
