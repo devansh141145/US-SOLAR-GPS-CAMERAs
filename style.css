@@ -7,3 +7,21 @@
 .camera-wrap .placeholder{z-index:2}
 .camera-wrap .live-stamp{z-index:3;pointer-events:none}
 .camera-wrap .placeholder[hidden]{display:none!important}
+
+/* Bottom GPS details layout: keep the complete details card visible. */
+.live-stamp{grid-template-columns:31% minmax(0,1fr);align-items:stretch;max-height:58%;bottom:9px}
+.compassBox,.infoBox{min-height:0;overflow:hidden}
+.infoBox{display:flex;flex-direction:column;justify-content:center;gap:3px}
+.place{line-height:1.12;margin:0 0 2px}
+.address{line-height:1.18;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.coords,.datetime{line-height:1.15;margin-top:2px;overflow-wrap:anywhere}
+.foot{margin-top:3px;flex-wrap:wrap;line-height:1.2}
+.mapRow{margin-top:3px;padding-top:3px;min-height:0}
+@media(max-width:520px){
+  .live-stamp{left:6px;right:6px;bottom:6px;grid-template-columns:29% minmax(0,1fr);gap:5px;max-height:62%}
+  .infoBox{padding:6px}
+  .place{font-size:clamp(12px,3.5vw,18px)}
+  .address,.coords,.datetime{font-size:clamp(9px,2.35vw,12px)}
+  .foot,.mapRow{font-size:8px}
+  .miniMap{width:42px;height:34px;flex:0 0 42px}
+}

@@ -74,73 +74,96 @@ function drawMapPreview(c,x,y,w,h,scale){
 }
 function drawPhotoDetails(c,w,h){
   const co=pos?pos.coords:null;
-  const landscape=w>h*1.25;
-  const scale=Math.min(w/960,h/720);
-  const pad=Math.max(8,Math.round(w*.018));
-  const gap=Math.max(7,Math.round(w*.012));
-  const panelH=Math.round(h*(landscape?.70:.30));
+  const portrait=h>=w;
+  const pad=Math.max(10,Math.round(w*.018));
+  const gap=Math.max(8,Math.round(w*.012));
+  // The reference stamp is a full-width, bottom-aligned two-column panel.
+  const panelH=Math.round(h*(portrait?.285:.34));
   const panelY=h-panelH-pad;
   const left=pad, panelW=w-pad*2;
-  const compassW=Math.round(panelW*.29);
+  const compassW=Math.round(panelW*.315);
   const infoX=left+compassW+gap, infoW=panelW-compassW-gap;
-  const radius=Math.max(8,Math.round(12*scale));
+  const scale=Math.max(.72,Math.min(w/960,h/1280));
+  const radius=Math.max(9,Math.round(13*scale));
+  const inner=Math.max(10,Math.round(14*scale));
+  const mapW=Math.round(Math.min(infoW*.205,panelH*.47));
+  const mapH=Math.round(Math.min(panelH*.58,mapW*.88));
+  const mapX=infoX+infoW-inner-mapW;
+  const mapY=panelY+Math.round((panelH-mapH)*.52);
+  const textX=infoX+inner;
+  const textW=Math.max(80,mapX-textX-inner);
+
   c.save();
-  c.fillStyle='rgba(5,9,8,.84)';
+  c.fillStyle='rgba(5,8,7,.86)';
   roundRect(c,left,panelY,compassW,panelH,radius);
   roundRect(c,infoX,panelY,infoW,panelH,radius);
 
-  // Compass panel, styled like the reference GPS Map Camera stamp.
+  // Compass card
   const cx=left+compassW/2, cy=panelY+panelH*.43;
-  const r=Math.min(compassW*.36,panelH*.30);
+  const r=Math.min(compassW*.37,panelH*.31);
   c.save(); c.translate(cx,cy);
-  c.strokeStyle='#dce3de'; c.lineWidth=Math.max(1,scale);
+  c.strokeStyle='#dce3de'; c.lineWidth=Math.max(1,1.15*scale);
   c.beginPath(); c.arc(0,0,r,0,Math.PI*2); c.stroke();
   for(let i=0;i<36;i++){
     const a=i*Math.PI/18;
     c.beginPath();
     c.moveTo(Math.sin(a)*(r-3*scale),-Math.cos(a)*(r-3*scale));
-    c.lineTo(Math.sin(a)*(r-(i%3===0?11:7)*scale),-Math.cos(a)*(r-(i%3===0?11:7)*scale));
+    c.lineTo(Math.sin(a)*(r-(i%3===0?12:7)*scale),-Math.cos(a)*(r-(i%3===0?12:7)*scale));
     c.stroke();
   }
   c.rotate(-heading*Math.PI/180);
   c.fillStyle='#ef5350'; c.beginPath();
-  c.moveTo(0,-r*.72); c.lineTo(-5*scale,6*scale); c.lineTo(5*scale,6*scale); c.fill();
+  c.moveTo(0,-r*.73); c.lineTo(-5*scale,7*scale); c.lineTo(5*scale,7*scale); c.fill();
   c.restore();
-  c.fillStyle='#fff'; c.font=`${Math.max(9,Math.round(12*scale))}px Arial`;
-  c.textAlign='center'; c.fillText(facingText(),cx,panelY+panelH*.88);
+
+  const small=Math.max(10,Math.round(13*scale));
+  c.fillStyle='#fff'; c.font=`${small}px Arial`; c.textAlign='center';
+  c.fillText(facingText(),cx,panelY+panelH*.87);
   c.textAlign='left';
 
-  // Right-side location details and a clearly-labelled schematic map preview.
-  const inner= Math.max(8,Math.round(12*scale));
-  const mapW=Math.min(Math.round(infoW*.22),Math.round(panelH*.42));
-  const mapX=infoX+infoW-mapW-inner;
-  const mapY=panelY+Math.round(panelH*.36);
-  const mapH=Math.min(Math.round(panelH*.48),panelH-inner*2);
-  drawMapPreview(c,mapX,mapY,mapW,mapH,scale);
-  const tx=infoX+inner, maxTextW=mapX-tx-inner;
-  const cityText=city||'GPS location unavailable';
-  let fs=Math.max(10,Math.min(landscape?18:25,Math.round(Math.min(w/42,h/24))));
-  c.fillStyle='#fff'; c.textAlign='left';
-  c.font=`${Math.round(fs*1.18)}px Arial`;
-  let y=panelY+inner+fs;
-  wrapText(c,cityText,tx,y,maxTextW,fs*1.12,2);
-  y+=fs*2.15;
-  c.font=`${Math.max(9,Math.round(fs*.72))}px Arial`;
-  wrapText(c,address,tx,y,maxTextW,fs*.9,landscape?2:3);
-  y+=fs*(landscape?1.95:2.85);
-  c.font=`${Math.max(9,Math.round(fs*.72))}px Arial`;
-  c.fillText(co?`Lat ${co.latitude.toFixed(6)}°  Long ${co.longitude.toFixed(6)}°`:'GPS coordinates unavailable',tx,y); y+=fs*.95;
-  c.fillText(nowText(),tx,y); y+=fs*.95;
-  c.fillText('Note: Captured by US SOLAR GPS CAMERA',tx,y); y+=fs*.95;
-  const bearing=hasHeading?`${heading.toFixed(2)}°`:'Unavailable';
-  c.fillText(`Azimuth / Bearing: ${bearing}`,tx,y); y+=fs*.95;
-  c.fillText(`Altitude: ${co&&co.altitude!=null?Math.round(co.altitude)+' m':'--'}     Accuracy: ${co?'±'+Math.round(co.accuracy)+' m':'--'}`,tx,y);
+  // Right details card. Every row is positioned from the available panel height
+  // so the last lines cannot fall outside the bottom of the photo.
+  const cityLine=city||'GPS location unavailable';
+  const addr=address||'Address unavailable';
+  const latLine=co?`Lat ${co.latitude.toFixed(6)}°  Long ${co.longitude.toFixed(6)}°`:'GPS coordinates unavailable';
+  const dateLine=new Date().toLocaleString('en-IN',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true,timeZoneName:'short'});
+  const bearing=hasHeading?`${(((heading%360)+360)%360).toFixed(2)}°`:'Unavailable';
+  const rows=[
+    {text:addr,size:.66,lines:2},
+    {text:latLine,size:.68,lines:1},
+    {text:dateLine,size:.65,lines:1},
+    {text:'Note: Captured by US SOLAR GPS CAMERA',size:.63,lines:1},
+    {text:`Azimuth / Bearing: ${bearing}`,size:.63,lines:1},
+    {text:`Altitude: ${co&&co.altitude!=null?Math.round(co.altitude)+' m':'--'}     Accuracy: ${co?'±'+Math.round(co.accuracy)+' m':'--'}`,size:.63,lines:1}
+  ];
+  const titleSize=Math.max(15,Math.min(27,Math.round(Math.min(w/35,panelH*.105))));
+  const titleY=panelY+inner+titleSize;
+  c.fillStyle='#fff'; c.font=`${titleSize}px Arial`;
+  wrapText(c,cityLine,textX,titleY,textW,titleSize*1.08,2);
 
-  // Small app label at the top edge of the details card.
-  c.fillStyle='#f5d66b'; c.font=`bold ${Math.max(9,Math.round(fs*.68))}px Arial`;
-  c.fillText('☀ US SOLAR  •  CLEAN ENERGY • GREEN FUTURE',tx,panelY+panelH-inner*.45);
+  const availableAfterTitle=panelY+panelH-inner-titleY-titleSize*.55;
+  const lineCount=rows.reduce((n,row)=>n+row.lines,0);
+  const rowGap=Math.max(2,Math.min(6,availableAfterTitle*.018));
+  const lineH=Math.max(11,Math.min(19, (availableAfterTitle-rowGap*rows.length)/(lineCount+0.25)));
+  let y=titleY+titleSize*1.12+lineH*.78;
+  rows.forEach(row=>{
+    c.font=`${Math.max(9,Math.round(lineH*row.size))}px Arial`;
+    wrapText(c,row.text,textX,y,textW,lineH,row.lines);
+    y+=lineH*row.lines+rowGap;
+  });
+
+  drawMapPreview(c,mapX,mapY,mapW,mapH,scale);
+
+  // Use the supplied brand mark at the top-right of the information panel.
+  try{
+    if(window.usSolarLogoImage && window.usSolarLogoImage.complete){
+      const lw=Math.min(inner*3.1,infoW*.12), lh=lw*window.usSolarLogoImage.height/window.usSolarLogoImage.width;
+      c.drawImage(window.usSolarLogoImage,infoX+infoW-inner-lw,panelY+inner*.45,lw,lh);
+    }
+  }catch(e){}
   c.restore();
 }
+window.usSolarLogoImage=new Image();window.usSolarLogoImage.src='./logo.webp';
 $('captureBtn').onclick=async()=>{
   if(!video.videoWidth||!video.videoHeight){alert('Camera preview ready nahi hai. Pehle Start Camera dabayein.');return;}
   const w=video.videoWidth,h=video.videoHeight,can=$('captureCanvas');
