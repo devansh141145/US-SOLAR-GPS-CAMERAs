@@ -3,7 +3,7 @@
 ## GitHub Pages par publish
 1. ZIP extract karein.
 2. GitHub repository kholen.
-3. Purani files ko replace karke ye 7 files upload karein: `index.html`, `style.css`, `app.js`, `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png`.
+3. Purani files ko replace karke ye 7 files upload karein: `index.html`, `style.css`, `app.js`, `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png`, and `logo.webp`.
 4. Commit changes karein.
 5. GitHub Settings > Pages me Branch `main` aur folder `/ (root)` select karke Save karein.
 6. Android Chrome me GitHub Pages URL kholen; camera/location permissions Allow karein; Chrome menu > Install app.
@@ -12,7 +12,7 @@
 - Front/back camera toggle; requests high-resolution stream (3840x2160 ideal), device/browser may choose a lower supported resolution.
 - Saves at actual camera stream dimensions; JPEG quality 96%.
 - GPS coordinates, accuracy, reverse-geocoded address, timestamp, altitude when provided, compass direction when supported.
-- GPS panel and US SOLAR branding burned into saved photo.
+- GPS panel and your supplied US SOLAR logo burned into saved photo.
 
 ## Important limitations
 - Browser camera cannot guarantee the phone's full native camera resolution or hardware processing.

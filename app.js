@@ -13,7 +13,9 @@ async function startCamera(){try{if(stream)stream.getTracks().forEach(t=>t.stop(
 $('startBtn').onclick=startCamera;
 $('flipBtn').onclick=async()=>{facing=facing==='environment'?'user':'environment';if(stream)await startCamera()};
 $('gpsBtn').onclick=getGPS;
-$('captureBtn').onclick=()=>{if(!video.videoWidth)return;const w=video.videoWidth,h=video.videoHeight,can=$('captureCanvas');can.width=w;can.height=h;let c=can.getContext('2d');c.drawImage(video,0,0,w,h);
+$('captureBtn').onclick=async()=>{if(!video.videoWidth)return;const w=video.videoWidth,h=video.videoHeight,can=$('captureCanvas');can.width=w;can.height=h;let c=can.getContext('2d');c.drawImage(video,0,0,w,h);
+let brandLogo=new Image();brandLogo.src='./logo.webp';
+try{if(!brandLogo.complete)await new Promise((resolve,reject)=>{brandLogo.onload=resolve;brandLogo.onerror=reject});let logoW=Math.round(w*.105),logoH=Math.round(logoW*brandLogo.height/brandLogo.width),logoX=w-Math.round(w*.025)-logoW,logoY=Math.round(h*.025);c.save();c.globalAlpha=.94;c.fillStyle='rgba(255,255,255,.92)';c.fillRect(logoX-4,logoY-4,logoW+8,logoH+8);c.drawImage(brandLogo,logoX,logoY,logoW,logoH);c.restore()}catch(e){}
 let scale=w/1080;let panelH=Math.round(h*.245),pad=Math.round(20*scale),left=pad,bottom=pad,panelY=h-panelH-bottom,compW=Math.round(panelH*.82),gap=Math.round(10*scale),infoX=left+compW+gap,infoW=w-infoX-pad;
 c.fillStyle='rgba(8,12,10,.82)';roundRect(c,left,panelY,compW,panelH,Math.round(12*scale));roundRect(c,infoX,panelY,infoW,panelH,Math.round(12*scale));
 let cx=left+compW/2,cy=panelY+panelH*.43,r=compW*.34;c.save();c.translate(cx,cy);c.strokeStyle='#dce3de';c.lineWidth=Math.max(1,scale);c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.stroke();for(let i=0;i<36;i++){let a=i*Math.PI/18;c.beginPath();c.moveTo(Math.sin(a)*(r-4*scale),-Math.cos(a)*(r-4*scale));c.lineTo(Math.sin(a)*(r-(i%3===0?13:8)*scale),-Math.cos(a)*(r-(i%3===0?13:8)*scale));c.stroke()}c.rotate(-heading*Math.PI/180);c.fillStyle='#ef5350';c.beginPath();c.moveTo(0,-r*.72);c.lineTo(-6*scale,7*scale);c.lineTo(6*scale,7*scale);c.fill();c.restore();
