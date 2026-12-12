@@ -19,3 +19,7 @@
 - Web browsers generally do not expose magnetic field strength; this version does not invent it.
 - Mini map is a visual marker panel; use `Open this location in Maps` for the actual map.
 - Address lookup needs internet. GPS permission and HTTPS are required.
+
+
+## Photo stamp layout update
+The saved photo now uses the reference-style lower panel: compass, facing direction, city, address, India flag, coordinates, timestamp, capture note, azimuth/bearing, altitude and GPS accuracy. The small map panel is a stylized location marker, not a live Google Maps tile. Browser apps cannot reliably read magnetic-field strength; that value is not fabricated. Open the actual coordinate in Google Maps using the link below the preview.
